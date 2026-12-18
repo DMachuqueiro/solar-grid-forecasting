@@ -1,6 +1,6 @@
 # Forecasting solar energy injected into Portugal's grid
 
-How much does weather information help compared with simply repeating the previous observation? On **94 held-out days**, the best model reduced mean absolute error from **187.84 to 82.11 MWh**. The comparison measures the combined effect of weather, calendar and historical features.
+Can a weather-aware model beat a forecast that repeats the previous reading? On **94 held-out days**, the best model reduced mean absolute error from **187.84 to 82.11 MWh**. The comparison measures the combined effect of weather, calendar and historical features.
 
 ![Observed and estimated energy on the holdout dates](holdout.png)
 
@@ -16,6 +16,21 @@ We trained on 1,082 daily observations from January 2023 through December 2025 a
 | RBF support vector regression | 120.24 | 159.27 | 0.755 |
 
 [Predictions and metrics](results/) come from a fresh run with scikit-learn 1.8.0. The original notebook run gave R? 0.877 for gradient boosting. The ranking was unchanged.
+
+## Where did the model fail?
+
+Gradient boosting beat the previous reading on **65 of 94 days**. In March it won on only 17 of 31 days and overestimated injection by an average of 87.86 MWh. The improvement in mean error hides a tendency to forecast too much energy.
+
+| 2026 period | Days | Previous reading MAE | Boosting MAE | Mean signed error |
+| --- | ---: | ---: | ---: | ---: |
+| January | 31 | 169.54 | 59.25 | +4.89 |
+| February | 18 | 177.96 | 68.98 | +61.67 |
+| March | 31 | 216.78 | 107.69 | +87.86 |
+| April through the 19th | 14 | 177.01 | 92.97 | +42.52 |
+
+All values are in MWh. Signed error is prediction minus observation. The gaps in the chart cover 19?28 February and 1?5 April. Excluding the first observation after each gap reduces the relative MAE improvement from **56.3% to 54.2%**. This check addresses the previous-reading baseline only. Longer rolling windows can still span gaps.
+
+Run `python audit.py` with standard Python to reproduce the table without fitting a model. The [SQLite query](errors.sql) computes the previous observation before filtering to the holdout dates.
 
 ## Reproduce the comparison
 
